@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#d8dee6" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Pure Logic &amp; Words</title>
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" type="image/png" href="./icons/icon-192.png" />
+<style>
+  :root {
+    --bg: #d8dee6;
+    --bg-2: #eef1f5;
+    --card: #f7f9fb;
+    --card-hover: #e8edf3;
+    --gold: #9a6d1a;
+    --gold-2: #c49b45;
+    --text: #1e293b;
+    --muted: #475569;
+    --board-bg: #ffffff;
+    --board-text: #0f172a;
+    --accent: #0284c7;
+    --err-bg: #fee2e2;
+    --err-text: #b91c1c;
+    --ok-bg: #dcfce7;
+    --ok-text: #166534;
+    --sel-bg: #fef3c7;
+    --peer-bg: #f1f5f9;
+    --found-bg: #fde68a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    transition: transform .1s ease, background .15s ease, opacity .15s ease;
+  }
+  button:active { transform: scale(0.97); }
+  .app-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg-2);
+    border: 1px solid #c3ccd8; box-shadow: 0 2px 10px rgba(30,41,59,0.07);
+    border-radius: 14px;
+    margin-bottom: 16px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer;
+  }
+  .brand-badge {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1.5px solid var(--gold-2);
+    display: grid; place-items: center;
+    font-weight: 900; font-size: 16px; color: var(--gold);
+    letter-spacing: -0.5px;
+    flex-shrink: 0;
+  }
+  .brand-text h1 {
+    margin: 0; font-size: 16px; font-weight: 800; color: var(--text); line-height: 1.1;
+  }
+  .brand-text span {
+    font-size: 11px; color: var(--gold); letter-spacing: 0.6px; text-transform: uppercase;
+  }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .icon-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid #bcc6d3;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .icon-btn:hover { background: var(--card-hover); }
+  .icon-btn.gold { background: #1e293b; color: #f5d782; border-color: #1e293b; }
+  .timer-pill {
+    background: #1e293b;
+    border: 1px solid #1e293b;
+    color: #f5d782;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  /* Home View */
+  .hero {
+    text-align: center;
+    padding: 18px 16px 20px;
+    background: linear-gradient(180deg, #f4f6f9 0%, #e7ecf2 100%);
+    border: 1px solid #c3ccd8; box-shadow: 0 4px 14px rgba(30,41,59,0.07);
+    border-radius: 18px;
+    margin-bottom: 18px;
+  }
+  .hero-pill {
+    display: inline-block;
+    background: rgba(245,215,130,0.14);
+    color: var(--gold);
+    border: 1px solid rgba(245,215,130,0.4);
+    font-size: 11px; font-weight: 800; letter-spacing: 1px;
+    padding: 5px 12px; border-radius: 99px; margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .hero h2 { margin: 0 0 6px; font-size: clamp(24px, 4vw, 34px); font-weight: 900; }
+  .hero p { margin: 0 auto; max-width: 580px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .progress-bar-wrap {
+    max-width: 360px; margin: 14px auto 0;
+    background: var(--bg); border-radius: 99px; height: 10px; overflow: hidden;
+    border: 1px solid #bcc6d3;
+  }
+  .progress-bar-fill {
+    height: 100%; background: linear-gradient(90deg, var(--gold-2), var(--gold)); width: 0%;
+    transition: width .3s ease;
+  }
+  .progress-label { font-size: 12px; color: var(--gold); margin-top: 6px; font-weight: 600; }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .cat-card {
+    background: var(--card);
+    border: 1px solid #c3ccd8;
+    box-shadow: 0 2px 10px rgba(30,41,59,0.06);
+    border-radius: 16px;
+    padding: 18px;
+    text-align: left;
+    color: var(--text);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .cat-card:hover {
+    background: var(--card-hover);
+    border-color: rgba(245,215,130,0.5);
+  }
+  .cat-top { display: flex; align-items: center; justify-content: space-between; }
+  .cat-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: #e2e7ee; border: 1px solid #c3ccd8;
+    display: grid; place-items: center; font-size: 22px;
+  }
+  .cat-badge {
+    font-size: 11px; font-weight: 700; color: var(--gold);
+    background: rgba(245,215,130,0.14); padding: 4px 9px; border-radius: 99px;
+  }
+  .cat-card h3 { margin: 0; font-size: 18px; font-weight: 800; }
+  .cat-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .diff-dots { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+  .diff-dot {
+    font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
+    background: #e2e7ee; color: var(--muted); border: 1px solid #c3ccd8;
+  }
+  .diff-dot.done { background: var(--ok-bg); color: var(--ok-text); border-color: #86efac; }
+
+  /* Level selector */
+  .level-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .level-header h2 { margin: 0; font-size: 22px; font-weight: 800; }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+  .level-card {
+    background: var(--card);
+    border: 1.5px solid #c3ccd8;
+    border-radius: 14px;
+    padding: 18px 16px;
+    color: var(--text);
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .level-card:hover { background: var(--card-hover); border-color: var(--gold); }
+  .level-card .lvl-name { font-size: 18px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.8px; }
+  .level-card .lvl-meta { font-size: 12px; color: var(--muted); }
+  .level-card .lvl-status {
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px;
+    background: var(--bg); color: var(--muted);
+  }
+  .level-card .lvl-status.done { background: var(--ok-bg); color: var(--ok-text); }
+
+  /* Play Area */
+  .play-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .play-title { text-align: center; }
+  .play-title h2 { margin: 0; font-size: 20px; font-weight: 800; }
+  .play-title p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    width: 100%; max-width: 600px;
+  }
+  .tool-btn {
+    background: var(--card); color: var(--text);
+    border: 1px solid #bcc6d3;
+    border-radius: 10px; padding: 8px 13px;
+    font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .tool-btn:hover { background: var(--card-hover); }
+  .tool-btn.active { background: #1e293b; color: #f5d782; border-color: #1e293b; }
+
+  /* Boards */
+  .board-frame {
+    background: var(--board-bg);
+    color: var(--board-text);
+    border-radius: 12px;
+    padding: 8px;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 10px 26px rgba(15,23,42,0.08);
+    width: 100%;
+    max-width: 520px;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .sudoku-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    border: 3px solid #0f172a;
+    aspect-ratio: 1 / 1;
+  }
+  .s-cell {
+    border: 1px solid #cbd5e1;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(16px, 4.4vw, 26px);
+    font-weight: 700;
+    color: #0f172a;
+    background: #ffffff;
+    cursor: pointer;
+    position: relative;
+  }
+  .s-cell.b-right { border-right: 2.5px solid #0f172a; }
+  .s-cell.b-bottom { border-bottom: 2.5px solid #0f172a; }
+  .s-cell.given { background: #f8fafc; font-weight: 900; color: #0f172a; }
+  .s-cell.user { color: #1d4ed8; }
+  .s-cell.peer { background: #e2e8f0; }
+  .s-cell.selected { background: #fde68a !important; }
+  .s-cell.error { background: var(--err-bg) !important; color: var(--err-text) !important; }
+  .notes-grid {
+    position: absolute; inset: 1px;
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    font-size: clamp(7px, 1.5vw, 9px);
+    color: #475569; font-weight: 600;
+    line-height: 1;
+  }
+  .notes-grid span { display: flex; align-items: center; justify-content: center; }
+
+  /* Numpad */
+  .numpad {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    width: 100%; max-width: 440px;
+  }
+  .num-btn {
+    background: var(--card); color: var(--text);
+    border: 1px solid rgba(245,215,130,0.3);
+    border-radius: 10px;
+    padding: 12px 0;
+    font-size: 20px; font-weight: 800;
+  }
+  .num-btn:hover { background: #1e293b; color: #f5d782; }
+  .num-btn.used { opacity: 0.4; }
+  .num-btn.erase { font-size: 14px; color: var(--gold); }
+
+  /* Kakuro */
+  .kakuro-grid {
+    display: grid;
+    border: 3px solid #0f172a;
+    aspect-ratio: 1 / 1;
+  }
+  .k-cell {
+    border: 1px solid #1e293b;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    font-size: clamp(16px, 4.4vw, 28px);
+    font-weight: 800;
+  }
+  .k-black { background: #0f172a; }
+  .k-clue {
+    background: linear-gradient(to top right, #0f172a calc(50% - 1px), #cbd5e1 calc(50% - 1px), #cbd5e1 calc(50% + 1px), #0f172a calc(50% + 1px));
+    color: #f8fafc;
+  }
+  .k-across {
+    position: absolute; top: 3px; right: 5px;
+    font-size: clamp(9px, 2.2vw, 13px); font-weight: 800; color: var(--gold);
+  }
+  .k-down {
+    position: absolute; bottom: 3px; left: 5px;
+    font-size: clamp(9px, 2.2vw, 13px); font-weight: 800; color: #f8fafc;
+  }
+  .k-white { background: #ffffff; color: #1d4ed8; cursor: pointer; }
+  .k-white.selected { background: #fde68a; }
+  .k-white.error { background: var(--err-bg); color: var(--err-text); }
+
+  /* Cross Math */
+  .cm-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    align-items: center;
+    justify-items: center;
+    padding: 8px;
+  }
+  .cm-box {
+    width: 100%; aspect-ratio: 1 / 1;
+    border: 2.5px solid #0f172a;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(18px, 5vw, 28px);
+    font-weight: 800;
+    background: #fff; color: #1d4ed8;
+    cursor: pointer;
+  }
+  .cm-box.selected { background: #fde68a; border-color: #b45309; }
+  .cm-box.error { background: var(--err-bg); color: var(--err-text); border-color: var(--err-text); }
+  .cm-op { font-size: clamp(18px, 4.5vw, 26px); font-weight: 900; color: #0f172a; }
+  .cm-target {
+    width: 100%; aspect-ratio: 1 / 1;
+    border: 2px solid #0f172a; border-radius: 8px;
+    background: #e2e8f0; color: #0f172a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(16px, 4.2vw, 24px); font-weight: 900;
+  }
+
+  /* Word / Number Search */
+  .ws-grid {
+    display: grid;
+    border: 2.5px solid #0f172a;
+    aspect-ratio: 1 / 1;
+    touch-action: none;
+  }
+  .ws-cell {
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+    color: #0f172a;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+  }
+  .ws-cell.found { background: var(--found-bg); color: #0f172a; }
+  .ws-cell.hint { background: #bae6fd; color: #0c4a6e; }
+  .ws-cell.selecting { background: #091322; color: var(--gold); }
+  .word-bank {
+    width: 100%; max-width: 560px;
+    background: var(--bg-2);
+    border: 1px solid #c3ccd8;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex; flex-wrap: wrap; gap: 7px; justify-content: center;
+  }
+  .w-chip {
+    padding: 5px 10px; border-radius: 8px;
+    background: var(--card); color: var(--text);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.4px;
+    border: 1px solid #c3ccd8;
+  }
+  .w-chip.found {
+    background: var(--ok-bg); color: var(--ok-text);
+    text-decoration: line-through; opacity: 0.78;
+  }
+
+  /* Toast & Modal */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; color: var(--gold);
+    border: 1.5px solid var(--gold);
+    padding: 10px 18px; border-radius: 99px;
+    font-size: 13px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    z-index: 60; opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .toast.show { opacity: 1; }
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(5, 10, 20, 0.78);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg-2);
+    border: 2px solid var(--gold);
+    border-radius: 18px;
+    padding: 26px 22px;
+    max-width: 380px; width: 100%;
+    text-align: center;
+  }
+  .modal h3 { margin: 0 0 8px; font-size: 24px; color: var(--gold); }
+  .modal p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modal-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .footer {
+    margin-top: auto; padding-top: 22px;
+    text-align: center; font-size: 12px; color: var(--muted);
+  }
+  @media (max-width: 480px) {
+    .app-shell { padding: 10px; }
+    .topbar { padding: 8px 10px; }
+    .brand-text h1 { font-size: 14px; }
+    .icon-btn { padding: 6px 9px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand" id="btnHomeLogo">
+      <img class="brand-badge" src="data:image/png;base64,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andmz/3HN/z7Fz/dbndareb7/+XzP7jmurFWQ0SMKZJatO7n37v1znte/sZzjeU3v/as/7j4gst+8JMPfPyLAHLRpz747re+8YUveU1npn3Fdy5xRWYAsGnLtvM/efGvbrj5uKMP+93/XF650b3TM5/90te/+e0rz3/3my74yPur489v3vqZi//jml/8plFvfOfrX3zTa892x40xJ7/8TQ89/mSjEWdpX+vQbYFUuhxvpj1X5jqCfUdUVRqNJG5zFnZFXWhtYYrU5ANXq+H2TGJjXQsV+0oL9yOLCBv7z+9/18ZNm+cvXLV3avqtb3y128OOWWpx/PQz62+5/e4Tjjt60YK5pjB/d+ZLAODUk45vNWpxFLzipac89cz6Bx569OrLvnrGaWu/9u3LX/w3L3/rez401mxc9Z+XrNxvYafbFZHf3XTbS876+3Pe9YF+r//1L12weNmCdqcjIp/+/JdOPePv3vP/Ph5odeW3v3z0EQcfu+bQN7327P/87ysXLDv0tJe//luXXbFt+3atlC0KYNcgJo4UZGZrDLN1G8gwmxHKUYSHm9dQGNfDuB5ESVRrossfCeogUkEY1RphlARxEoQ11+Gig8gV2UFpzNnYq378P4sXLfzpz6+u15Ovfeu/uNszxjjFtFb+57rfhmF43NFrFsybPP7Yo55dv+GAlcsPPvCAVfuvWLJo4ZU//NmBK/d7yckvvu76dR/68AWPPrf1B9+/5j3nf6KeJG9546v7/RQR12/cdPMNt/zwv79/1TXXIuJ+SxYMBiki/vnBx2697c/f/e4PXvMP7xKR9537FpfeWLxo0YoDDnjgkSfOf+/H9k63tVKICgGJNBKpMNZBrINYh3EYJX6AUc0FWAikSIe1RhjVwygJoqQqiUYAEGtNniJSnvbF+pJVQIiSBgChazBka01BAmIMWxsEqlaLG/X66179iu9ddc0Nv7vlg+e/J6nVrLUskjTqt9x5DwD87cnHr33RUUlS++inLwKA09a+6G+OPwYAfnXjLav2X2GZ77jnz9GcycmJyYll+z30+NMi8oJVKxEYAFbst/Rvzjrjzf/07je//tXGmA3rNyZxDACtViuZO3fxAfs/89yWdmf26NWH33XH3d//wY/PPuul9976653P3P9fV3wriSJrWUwOArbIhC2VOxDESRPRF9yR0kFYA4EwigAEq/ZsQJ0Puo58NrkxpnBtUyKcpbPgnZ6QDoq0D8LVXm0CoBCnpmbe+843f+z889753g8fe/SR73nHPx5+yEGnn7b2D7feOd1uO9mtf27zXx557PRTT9p/+bKt23de/9s/PPjQo69/1ZmDQbp12/anntmwcOF8RXTEoQdns7ODsbGp3XuOW3MIIm7fvkPYAMCZp5965umnAkCapu943z/v2rYjjiP3a78/yIpi5ZL5tVq8e8/eQZq94+0fuPjS77zomNVvev2rzn3rm3bu2nvBhZfOmxhnAHF9cAJsLSKSDvJsAIhsTVSru5GaomBrskGHbehWHLlNDhEVKXKlXc6wIynXKY3g9gEqI9UROMRF8eLjjwGA2+7843vP++d773vg9NNOXveH2zZs2BiHIbMoUlle/ORn1y1buuSUk0+49rrri077l9evO/TgFxxz1Oqf/fJ6K/zgI48//Ojjb33Ta89791vjUJ94wjFfvfATAPDja38ThLG19jc3/uHoY06++bY7jbUPP/4MoBIBa+38eZP7LZ534gvXXPGdr0Zh+M3vXnHACw78ytcuRqWuvvJHX/36fwLAovlzwRZQVbCCbzj1PTuOZiQEJFIB6QDdNjOuhd21wLlKfSjr9Uve3dusIEzc1jTeL47wqiwc1mqXX/Gj2W732Yf/uGPz4yccf+zjTzz1t6euPfmk42Zneyhoraklybqbb3cf+fWNN9PYxLqb7nC/Xr/u5iip54V509vf/+hjT3z7q59//uHb7rzhmoMOPOADH/nUn+65f6zVVEqlaf7gAw+//6OficLwhp9f2WjWtSal1OXf/PLzj951229+9KJjVn/2on/72U9/cfSawz7ygXOfuv+WrLftput/vn3Hzm9ddmWtXucyk+P4tAonIikdxYjk1kcY1RzP41kQtzdYsugF7nxb2O9/eu3Xf/bEPY/taSYhsyStSWbjTFQ2mC1jNkAALDs02p3OQQcse+WZp88ZH7/73vtuu+tPJx5/3L0PPGwECPyWF2zyM087MQiC3958t0XiPD3rtJOiOPr1uluEAq31bLtdi/QZp609+AX7752aufmOe554ZkNrbDyJgrNesnbjlm33PfJknmYnHLP6oFUrr7/p9vFG/YVrDhcAQmh3Ovc/+Mj6zdsn5k6mg8F+i+adtvbFS5cu3bxl62/X3bR911Sj2WTrtxLzvQMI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" alt="Pure Logic &amp; Words" style="object-fit:cover;padding:0;border-radius:10px;" />
+      <div class="brand-text">
+        <h1>Pure Logic &amp; Words</h1>
+        <span>Large Print • Offline</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="timer-pill" id="timerPill" style="display:none;">00:00</div>
+      <button class="icon-btn" id="btnSound" title="Toggle Sound">🔊</button>
+      <button class="icon-btn gold" id="btnMenu" style="display:none;">Menu</button>
+    </div>
+  </header>
+
+  <main id="appMain"></main>
+
+  <footer class="footer">
+    © 2026 TK Puzzle Studio • Pure Logic &amp; Words Companion App • 100% Offline &amp; Ad-Free
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop" id="winModal">
+  <div class="modal">
+    <div style="font-size:44px;margin-bottom:6px;">🏆</div>
+    <h3>Puzzle Solved!</h3>
+    <p id="winText">Great job solving this challenge.</p>
+    <div class="modal-btns">
+      <button class="icon-btn gold" id="btnNextLvl">Next Level</button>
+      <button class="icon-btn" id="btnWinMenu">All Puzzles</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PUZZLES = {"sudoku":{"easy":{"puzzle":[[0,4,0,0,0,8,0,0,5],[3,0,6,9,0,0,8,2,0],[0,0,1,5,0,2,0,0,9],[5,1,0,7,0,3,4,0,6],[8,0,4,0,0,0,1,0,0],[0,0,0,1,0,4,2,0,0],[0,6,7,4,1,0,0,8,0],[4,2,5,0,3,0,0,6,1],[1,0,8,0,0,6,0,0,0]],"sol":[[2,4,9,3,6,8,7,1,5],[3,5,6,9,7,1,8,2,4],[7,8,1,5,4,2,6,3,9],[5,1,2,7,8,3,4,9,6],[8,7,4,6,2,9,1,5,3],[6,9,3,1,5,4,2,7,8],[9,6,7,4,1,5,3,8,2],[4,2,5,8,3,7,9,6,1],[1,3,8,2,9,6,5,4,7]]},"medium":{"puzzle":[[0,0,3,0,0,7,0,6,0],[9,1,0,0,0,2,7,4,0],[2,0,0,1,0,0,0,0,0],[1,9,0,0,0,0,0,3,0],[6,0,2,8,0,0,0,0,0],[0,0,4,0,0,0,5,0,0],[0,0,1,0,4,6,0,0,7],[8,4,0,7,0,0,3,0,0],[7,2,9,0,0,0,0,0,6]],"sol":[[4,8,3,9,5,7,2,6,1],[9,1,5,3,6,2,7,4,8],[2,6,7,1,8,4,9,5,3],[1,9,8,4,7,5,6,3,2],[6,5,2,8,9,3,1,7,4],[3,7,4,6,2,1,5,8,9],[5,3,1,2,4,6,8,9,7],[8,4,6,7,1,9,3,2,5],[7,2,9,5,3,8,4,1,6]]},"hard":{"puzzle":[[4,0,1,0,0,3,9,6,0],[0,0,0,0,7,0,0,2,0],[8,0,0,0,0,0,0,5,3],[2,6,0,0,0,0,4,0,0],[0,0,0,0,0,5,0,0,1],[0,4,0,0,0,0,0,0,0],[0,0,0,0,6,2,5,0,0],[0,0,6,8,0,1,0,0,0],[0,8,0,0,0,0,0,0,7]],"sol":[[4,7,1,5,2,3,9,6,8],[6,5,3,9,7,8,1,2,4],[8,2,9,4,1,6,7,5,3],[2,6,7,1,8,9,4,3,5],[9,3,8,6,4,5,2,7,1],[1,4,5,2,3,7,8,9,6],[3,1,4,7,6,2,5,8,9],[7,9,6,8,5,1,3,4,2],[5,8,2,3,9,4,6,1,7]]},"expert":{"puzzle":[[8,0,9,0,0,0,0,1,0],[0,1,0,0,8,3,0,0,0],[0,0,0,5,0,0,0,2,0],[0,0,0,0,3,7,2,0,8],[0,0,0,0,0,0,0,0,0],[2,0,5,0,0,0,9,4,0],[0,0,0,0,7,0,0,0,0],[4,8,0,0,0,0,0,3,0],[0,0,0,9,0,0,4,6,0]],"sol":[[8,6,9,7,4,2,3,1,5],[5,1,2,6,8,3,7,9,4],[7,3,4,5,1,9,8,2,6],[6,9,1,4,3,7,2,5,8],[3,4,8,2,9,5,6,7,1],[2,7,5,8,6,1,9,4,3],[9,5,6,3,7,4,1,8,2],[4,8,7,1,2,6,5,3,9],[1,2,3,9,5,8,4,6,7]]}},"kakuro":{"easy":{"layout":["######","#..#..","#.....","##...#","#.....","#..#.."],"clues":{"1,0":[9,null],"1,3":[16,17],"2,0":[21,null],"3,1":[18,6],"4,0":[27,null],"5,0":[12,null],"5,3":[3,null],"0,1":[null,7],"0,2":[null,29],"0,4":[null,28],"0,5":[null,16],"3,5":[null,3]},"sol":{"1,1":6,"1,2":3,"1,4":7,"1,5":9,"2,1":1,"2,2":6,"2,3":2,"2,4":5,"2,5":7,"3,2":4,"3,3":8,"3,4":6,"4,1":1,"4,2":9,"4,3":7,"4,4":8,"4,5":2,"5,1":5,"5,2":7,"5,4":2,"5,5":1}},"medium":{"layout":["#######","#..#...","#...#..","##...##","#..#...","#...#..","##..###"],"clues":{"1,0":[13,null],"1,3":[17,12],"2,0":[22,null],"2,4":[4,13],"3,1":[10,4],"4,0":[5,null],"4,3":[20,11],"5,0":[16,null],"5,4":[14,null],"6,1":[5,null],"0,1":[null,17],"0,2":[null,21],"0,4":[null,2],"0,5":[null,7],"3,5":[null,10],"0,6":[null,12],"3,6":[null,17]},"sol":{"1,1":9,"1,2":4,"1,4":2,"1,5":6,"1,6":9,"2,1":8,"2,2":5,"2,3":9,"2,5":1,"2,6":3,"3,2":1,"3,3":3,"3,4":6,"4,1":3,"4,2":2,"4,4":7,"4,5":4,"4,6":9,"5,1":1,"5,2":6,"5,3":9,"5,5":6,"5,6":8,"6,2":3,"6,3":2}},"hard":{"layout":["########","#..#...#","#......#","##...###","###...##","#......#","#...#..#","########"],"clues":{"1,0":[9,null],"1,3":[12,23],"2,0":[30,null],"3,1":[6,null],"4,2":[12,10],"5,0":[30,null],"6,0":[18,null],"6,4":[9,null],"0,1":[null,3],"4,1":[null,3],"0,2":[null,11],"0,4":[null,28],"0,5":[null,4],"3,5":[null,18],"0,6":[null,9],"4,6":[null,17]},"sol":{"1,1":1,"1,2":8,"1,4":9,"1,5":1,"1,6":2,"2,1":2,"2,2":1,"2,3":9,"2,4":8,"2,5":3,"2,6":7,"3,2":2,"3,3":1,"3,4":3,"4,3":2,"4,4":1,"4,5":9,"5,1":2,"5,2":1,"5,3":3,"5,4":7,"5,5":8,"5,6":9,"6,1":1,"6,2":9,"6,3":8,"6,5":1,"6,6":8}},"expert":{"layout":["########","#..##..#","#...#..#","##.....#","#.....##","#..#...#","#..##..#","########"],"clues":{"1,0":[16,null],"1,4":[3,null],"2,0":[18,null],"2,4":[17,20],"3,1":[26,12],"4,0":[22,null],"5,0":[16,null],"5,3":[13,null],"6,0":[6,null],"6,4":[4,null],"0,1":[null,8],"0,2":[null,32],"1,3":[null,23],"0,5":[null,25],"0,6":[null,11],"4,6":[null,10]},"sol":{"1,1":7,"1,2":9,"1,5":2,"1,6":1,"2,1":1,"2,2":8,"2,3":9,"2,5":9,"2,6":8,"3,2":1,"3,3":8,"3,4":9,"3,5":6,"3,6":2,"4,1":1,"4,2":3,"4,3":6,"4,4":8,"4,5":4,"5,1":9,"5,2":7,"5,4":3,"5,5":1,"5,6":9,"6,1":2,"6,2":4,"6,5":3,"6,6":1}}},"wordsearch":{"easy":{"grid":[["K","W","E","N","Y","B","R","E","E","Z","E","C"],["V","A","L","L","E","Y","D","R","B","U","S","K"],["P","M","Z","Y","G","B","T","F","P","S","T","P"],["J","J","N","G","Y","U","C","N","F","U","R","O"],["T","G","A","R","D","E","N","F","K","M","E","B"],["X","N","M","E","A","D","O","W","Z","M","A","R"],["C","B","Q","H","E","I","F","R","Q","I","M","I"],["A","R","J","H","F","R","S","O","Q","T","K","V"],["N","F","T","X","I","Y","H","L","R","K","V","E"],["Y","N","W","X","H","O","C","D","A","E","Q","R"],["O","D","H","F","H","N","P","U","P","N","S","L"],["N","G","L","C","F","H","T","T","H","E","D","T"]],"items":["FOREST","RIVER","MEADOW","VALLEY","CANYON","ISLAND","BREEZE","SUMMIT","STREAM","GARDEN"],"placed":{"FOREST":[[6,6],[7,7],[8,8],[9,9],[10,10],[11,11]],"MEADOW":[[5,2],[5,3],[5,4],[5,5],[5,6],[5,7]],"VALLEY":[[1,0],[1,1],[1,2],[1,3],[1,4],[1,5]],"CANYON":[[6,0],[7,0],[8,0],[9,0],[10,0],[11,0]],"ISLAND":[[6,5],[7,6],[8,7],[9,8],[10,9],[11,10]],"BREEZE":[[0,5],[0,6],[0,7],[0,8],[0,9],[0,10]],"SUMMIT":[[2,9],[3,9],[4,9],[5,9],[6,9],[7,9]],"STREAM":[[1,10],[2,10],[3,10],[4,10],[5,10],[6,10]],"GARDEN":[[4,1],[4,2],[4,3],[4,4],[4,5],[4,6]],"RIVER":[[5,11],[6,11],[7,11],[8,11],[9,11]]},"theme":"Nature & Outdoors"},"medium":{"grid":[["Q","U","A","S","A","R","S","N","E","B","U","L","A","W","J","H"],["E","R","S","X","G","A","L","A","X","Y","H","F","E","G","W","A"],["T","I","B","R","O","S","D","E","X","G","G","E","J","I","J","F"],["K","M","S","P","S","F","Q","J","U","Z","R","I","M","Q","I","P"],["O","J","A","S","T","E","R","O","I","D","I","A","R","N","R","X"],["S","Z","B","R","T","J","O","U","J","L","X","U","V","H","E","G"],["O","T","N","X","X","L","E","F","D","Q","T","T","X","I","T","Q"],["M","V","B","V","S","S","N","I","K","E","C","L","E","X","T","J"],["S","E","Z","S","P","O","Q","P","L","M","H","T","S","M","W","Y"],["O","K","J","I","T","C","E","E","U","O","J","J","R","R","O","J"],["C","X","L","O","R","K","S","Z","N","S","H","A","W","T","S","C"],["O","C","H","A","I","C","S","T","A","R","L","I","G","H","T","R"],["E","P","N","X","O","Z","C","B","T","O","O","W","G","R","A","E"],["R","U","J","P","J","J","D","F","S","G","Y","R","A","Z","D","V"],["L","M","E","T","E","O","R","J","R","S","A","T","U","R","N","O"],["T","E","N","A","L","P","Q","G","R","E","R","V","W","C","F","R"]],"items":["TELESCOPE","ASTEROID","STARLIGHT","GRAVITY","ECLIPSE","GALAXY","NEBULA","PLANET","METEOR","QUASAR","SATURN","COSMOS","PHOTON","ORBIT","COMET","SOLAR","ROVER","LUNAR"],"placed":{"TELESCOPE":[[6,10],[7,9],[8,8],[9,7],[10,6],[11,5],[12,4],[13,3],[14,2]],"STARLIGHT":[[11,6],[11,7],[11,8],[11,9],[11,10],[11,11],[11,12],[11,13],[11,14]],"ASTEROID":[[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[4,8],[4,9]],"GRAVITY":[[2,9],[3,10],[4,11],[5,12],[6,13],[7,14],[8,15]],"ECLIPSE":[[12,0],[11,1],[10,2],[9,3],[8,4],[7,5],[6,6]],"GALAXY":[[1,4],[1,5],[1,6],[1,7],[1,8],[1,9]],"NEBULA":[[0,7],[0,8],[0,9],[0,10],[0,11],[0,12]],"PLANET":[[15,5],[15,4],[15,3],[15,2],[15,1],[15,0]],"METEOR":[[14,1],[14,2],[14,3],[14,4],[14,5],[14,6]],"QUASAR":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5]],"SATURN":[[14,9],[14,10],[14,11],[14,12],[14,13],[14,14]],"COSMOS":[[10,0],[9,0],[8,0],[7,0],[6,0],[5,0]],"PHOTON":[[12,1],[11,2],[10,3],[9,4],[8,5],[7,6]],"ORBIT":[[2,4],[2,3],[2,2],[2,1],[2,0]],"COMET":[[10,15],[9,14],[8,13],[7,12],[6,11]],"SOLAR":[[13,8],[12,9],[11,10],[10,11],[9,12]],"ROVER":[[15,15],[14,15],[13,15],[12,15],[11,15]],"LUNAR":[[14,0],[13,1],[12,2],[11,3],[10,4]]},"theme":"Science & Space"},"hard":{"grid":[["W","O","I","K","G","N","U","B","W","D","W","T","I","M","M","U","S","E"],["N","D","Z","M","Z","F","X","N","D","M","U","I","B","L","X","B","O","O"],["W","U","S","R","J","C","D","E","S","E","R","T","N","T","S","H","U","Q"],["H","R","J","O","M","Q","K","W","A","T","E","R","F","A","L","L","N","C"],["U","B","R","J","S","K","O","D","W","O","N","A","C","L","O","V","Q","Z"],["N","D","N","F","T","A","W","G","S","D","A","Q","S","R","L","O","B","D"],["O","Q","O","U","M","J","V","O","A","D","F","T","B","G","B","S","T","X"],["Z","E","Y","P","P","N","E","A","R","L","U","R","E","I","C","A","L","G"],["I","S","N","Q","E","Z","E","Y","N","N","E","O","D","T","Q","E","U","W"],["R","L","A","U","N","M","I","O","D","N","R","P","F","E","G","L","F","O"],["O","C","C","A","I","I","V","R","K","D","A","R","I","V","Z","J","S","Y"],["H","E","R","E","N","W","A","O","P","N","E","C","Q","H","Z","E","S","W"],["H","G","P","T","S","C","O","N","T","I","N","E","N","T","C","Y","X","W"],["I","L","X","A","U","D","O","R","D","D","V","X","H","D","H","R","R","E"],["H","Y","E","L","L","A","V","E","R","O","T","A","U","Q","E","M","A","Z"],["B","V","G","P","A","B","L","F","M","O","U","N","T","A","I","N","N","Y"],["M","X","Y","L","U","T","O","A","S","I","S","D","M","U","E","O","T","Z"],["C","I","S","L","A","N","D","I","V","X","I","A","T","O","L","L","Q","T"]],"items":["ARCHIPELAGO","CONTINENT","PENINSULA","WATERFALL","MOUNTAIN","VOLCANO","CANYON","GLACIER","SAVANNA","TUNDRA","EQUATOR","PLATEAU","FJORD","DESERT","ISLAND","VALLEY","DELTA","SUMMIT","OASIS","ATOLL","HORIZON"],"placed":{"ARCHIPELAGO":[[14,16],[13,15],[12,14],[11,13],[10,12],[9,11],[8,10],[7,9],[6,8],[5,7],[4,6]],"CONTINENT":[[12,5],[12,6],[12,7],[12,8],[12,9],[12,10],[12,11],[12,12],[12,13]],"PENINSULA":[[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[14,4],[15,4]],"WATERFALL":[[3,7],[3,8],[3,9],[3,10],[3,11],[3,12],[3,13],[3,14],[3,15]],"MOUNTAIN":[[15,8],[15,9],[15,10],[15,11],[15,12],[15,13],[15,14],[15,15]],"VOLCANO":[[4,15],[4,14],[4,13],[4,12],[4,11],[4,10],[4,9]],"GLACIER":[[7,17],[7,16],[7,15],[7,14],[7,13],[7,12],[7,11]],"SAVANNA":[[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10]],"EQUATOR":[[14,14],[14,13],[14,12],[14,11],[14,10],[14,9],[14,8]],"PLATEAU":[[15,3],[14,3],[13,3],[12,3],[11,3],[10,3],[9,3]],"HORIZON":[[11,0],[10,0],[9,0],[8,0],[7,0],[6,0],[5,0]],"CANYON":[[10,2],[9,2],[8,2],[7,2],[6,2],[5,2]],"TUNDRA":[[6,11],[7,10],[8,9],[9,8],[10,7],[11,6]],"DESERT":[[2,6],[2,7],[2,8],[2,9],[2,10],[2,11]],"ISLAND":[[17,1],[17,2],[17,3],[17,4],[17,5],[17,6]],"VALLEY":[[14,6],[14,5],[14,4],[14,3],[14,2],[14,1]],"SUMMIT":[[0,16],[0,15],[0,14],[0,13],[0,12],[0,11]],"FJORD":[[1,5],[2,4],[3,3],[4,2],[5,1]],"DELTA":[[13,8],[14,7],[15,6],[16,5],[17,4]],"OASIS":[[16,6],[16,7],[16,8],[16,9],[16,10]],"ATOLL":[[17,11],[17,12],[17,13],[17,14],[17,15]]},"theme":"World Geography"},"expert":{"grid":[["E","Y","I","Y","M","K","B","P","T","T","W","W","O","D","R","U","K","L","Y","R"],["A","S","Y","M","P","O","S","I","U","M","D","C","F","G","I","Y","N","T","F","Y"],["W","F","Y","D","E","G","A","R","T","V","R","P","B","V","M","M","V","H","C","H"],["U","Z","J","E","J","N","J","F","M","S","D","C","H","Q","L","X","W","P","L","P"],["U","Y","Q","Q","L","I","M","E","T","A","P","H","O","R","E","K","I","E","X","O"],["K","R","H","Z","P","B","O","J","Z","Y","T","I","U","Q","I","T","N","A","F","S"],["R","E","N","A","I","S","S","A","N","C","E","D","E","O","O","F","C","F","J","O"],["E","G","V","F","R","K","P","E","M","P","I","R","E","E","Z","V","J","U","P","L"],["P","V","C","S","C","R","O","L","L","T","P","I","R","C","S","U","N","A","M","I"],["I","A","D","P","O","D","Z","H","U","M","A","N","I","S","M","B","V","K","E","H"],["C","C","C","D","C","I","T","C","E","L","A","I","D","Z","A","F","K","S","T","P"],["N","S","I","Y","S","P","R","O","S","E","O","R","A","C","L","E","U","D","A","B"],["Y","L","L","H","O","I","C","K","K","M","P","G","R","J","H","M","D","G","O","N"],["K","G","E","I","N","H","I","E","Q","V","F","I","A","N","O","N","A","C","H","C"],["K","Z","R","S","N","V","D","D","G","I","C","R","W","I","S","K","Q","I","M","I"],["C","K","X","X","E","Z","M","A","G","A","E","R","U","T","A","R","E","T","I","L"],["G","U","Y","N","T","P","X","Y","R","J","S","I","O","T","Y","C","W","B","H","T"],["C","E","L","C","I","N","O","R","H","C","M","I","M","L","L","N","F","W","A","T"],["S","C","Q","L","S","J","S","L","E","T","C","T","Y","E","S","S","Y","D","O","N"],["X","Y","G","O","L","O","H","T","Y","M","C","N","Q","Y","N","N","U","Q","U","V"]],"items":["PHILOSOPHY","MANUSCRIPT","RENAISSANCE","CHRONICLE","METAPHOR","ANTIQUITY","SYMPOSIUM","DIALECTIC","LITERATURE","MYTHOLOGY","HUMANISM","SONNET","TRAGEDY","ODYSSEY","EMPIRE","SCROLL","CANON","PROSE","STOIC","ORACLE","RELIC","EPIC","MUSE","SAGE"],"placed":{"RENAISSANCE":[[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6],[6,7],[6,8],[6,9],[6,10]],"PHILOSOPHY":[[10,19],[9,19],[8,19],[7,19],[6,19],[5,19],[4,19],[3,19],[2,19],[1,19]],"MANUSCRIPT":[[8,18],[8,17],[8,16],[8,15],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9]],"LITERATURE":[[15,19],[15,18],[15,17],[15,16],[15,15],[15,14],[15,13],[15,12],[15,11],[15,10]],"CHRONICLE":[[17,9],[17,8],[17,7],[17,6],[17,5],[17,4],[17,3],[17,2],[17,1]],"ANTIQUITY":[[5,17],[5,16],[5,15],[5,14],[5,13],[5,12],[5,11],[5,10],[5,9]],"SYMPOSIUM":[[1,1],[1,2],[1,3],[1,4],[1,5],[1,6],[1,7],[1,8],[1,9]],"DIALECTIC":[[10,12],[10,11],[10,10],[10,9],[10,8],[10,7],[10,6],[10,5],[10,4]],"MYTHOLOGY":[[19,9],[19,8],[19,7],[19,6],[19,5],[19,4],[19,3],[19,2],[19,1]],"METAPHOR":[[4,6],[4,7],[4,8],[4,9],[4,10],[4,11],[4,12],[4,13]],"HUMANISM":[[9,7],[9,8],[9,9],[9,10],[9,11],[9,12],[9,13],[9,14]],"TRAGEDY":[[2,8],[2,7],[2,6],[2,5],[2,4],[2,3],[2,2]],"ODYSSEY":[[18,18],[18,17],[18,16],[18,15],[18,14],[18,13],[18,12]],"SONNET":[[11,4],[12,4],[13,4],[14,4],[15,4],[16,4]],"EMPIRE":[[7,7],[7,8],[7,9],[7,10],[7,11],[7,12]],"SCROLL":[[8,3],[8,4],[8,5],[8,6],[8,7],[8,8]],"ORACLE":[[11,10],[11,11],[11,12],[11,13],[11,14],[11,15]],"CANON":[[13,17],[13,16],[13,15],[13,14],[13,13]],"PROSE":[[11,5],[11,6],[11,7],[11,8],[11,9]],"STOIC":[[14,14],[15,13],[16,12],[17,11],[18,10]],"RELIC":[[14,2],[13,2],[12,2],[11,2],[10,2]],"EPIC":[[7,0],[8,0],[9,0],[10,0]],"MUSE":[[12,15],[11,16],[10,17],[9,18]],"SAGE":[[16,10],[15,9],[14,8],[13,7]]},"theme":"Literature & History"}},"crossmath":{"easy":{"rowOps":[["+","+"],["+","-"],["+","+"]],"colOps":[["+","+"],["-","+"],["+","-"]],"rowTargets":[10,9,24],"colTargets":[15,9,-5],"sol":[2,5,3,6,4,1,7,8,9]},"medium":{"rowOps":[["+","-"],["\u00d7","+"],["-","+"]],"colOps":[["-","\u00d7"],["+","\u00d7"],["\u00d7","+"]],"rowTargets":[1,9,5],"colTargets":[8,45,13],"sol":[5,3,7,4,2,1,8,9,6]},"hard":{"rowOps":[["\u00d7","\u00f7"],["\u00d7","-"],["\u00f7","+"]],"colOps":[["+","-"],["\u00d7","-"],["\u00d7","\u00d7"]],"rowTargets":[28,42,10],"colTargets":[9,62,36],"sol":[8,7,2,5,9,3,4,1,6]},"expert":{"rowOps":[["\u00d7","\u00f7"],["\u00f7","+"],["-","+"]],"colOps":[["\u00d7","+"],["+","\u00d7"],["\u00d7","\u00d7"]],"rowTargets":[21,9,14],"colTargets":[44,21,64],"sol":[7,6,2,5,1,4,9,3,8]}},"numbersearch":{"easy":{"grid":[["0","9","0","4","5","1","5","1","9","3","5","7"],["0","1","3","7","3","7","4","9","0","3","8","7"],["4","2","0","1","8","8","3","6","6","7","8","0"],["9","3","8","3","2","5","7","0","9","0","3","5"],["3","5","9","1","1","2","1","7","0","3","2","4"],["3","5","2","4","5","2","3","0","8","1","7","6"],["1","7","4","5","3","1","3","4","4","3","8","3"],["4","9","4","2","1","7","0","0","0","1","5","8"],["6","6","1","6","9","5","9","7","2","6","4","1"],["8","9","0","4","8","1","6","3","9","7","8","5"],["9","2","4","9","0","5","9","6","1","8","2","9"],["7","8","8","2","0","4","9","4","4","3","3","5"]],"items":["3309","8215","2340","6928","7090","5463","3198","1595","5264","9244"],"placed":{"3309":[[5,6],[6,6],[7,6],[8,6]],"8215":[[2,4],[3,4],[4,4],[5,4]],"2340":[[4,5],[5,6],[6,7],[7,8]],"6928":[[8,1],[9,1],[10,1],[11,1]],"7090":[[3,6],[3,7],[3,8],[3,9]],"5463":[[3,11],[4,11],[5,11],[6,11]],"3198":[[6,4],[7,4],[8,4],[9,4]],"1595":[[8,11],[9,11],[10,11],[11,11]],"5264":[[6,3],[7,3],[8,3],[9,3]],"9244":[[4,2],[5,2],[6,2],[7,2]]},"theme":"4-Digit Numbers"},"medium":{"grid":[["5","0","6","0","4","7","6","5","2","8","6","4","5","2","7","1"],["2","2","8","8","7","9","6","3","1","4","0","1","3","9","9","6"],["1","0","9","9","8","0","7","8","4","6","8","9","2","0","2","6"],["7","1","1","2","2","6","0","2","7","1","4","6","5","5","2","5"],["5","7","0","1","1","5","4","6","2","2","6","5","7","3","2","3"],["4","9","5","8","4","4","6","0","6","6","5","8","3","0","2","4"],["9","3","4","6","6","1","2","2","4","7","8","7","3","0","5","9"],["3","7","1","4","9","6","5","9","9","0","0","8","0","4","0","9"],["3","8","9","9","9","5","9","6","7","3","7","8","7","8","0","1"],["9","1","2","7","5","5","9","9","2","9","1","4","8","2","4","1"],["5","3","8","4","1","7","1","2","0","4","6","3","7","3","2","5"],["9","3","0","9","6","3","0","0","2","1","3","5","9","7","6","1"],["5","2","5","6","8","1","1","7","9","7","0","7","3","6","0","2"],["1","3","0","2","5","3","7","8","3","9","6","8","6","5","6","2"],["4","0","5","9","4","1","5","2","9","3","2","5","7","5","2","2"],["7","3","1","8","6","1","1","4","9","6","7","8","1","0","1","0"]],"items":["73520","90572","41292","86562","52175","12373","42038","88076","96781","82602","364021","981645","465807","695999","725468","667046"],"placed":{"364021":[[10,11],[10,10],[10,9],[10,8],[10,7],[10,6]],"981645":[[9,0],[8,1],[7,2],[6,3],[5,4],[4,5]],"465807":[[3,10],[4,10],[5,10],[6,10],[7,10],[8,10]],"695999":[[8,7],[8,6],[8,5],[8,4],[8,3],[8,2]],"725468":[[0,14],[0,13],[0,12],[0,11],[0,10],[0,9]],"667046":[[0,6],[1,6],[2,6],[3,6],[4,6],[5,6]],"73520":[[13,6],[13,5],[13,4],[13,3],[13,2]],"90572":[[13,9],[12,10],[11,11],[10,12],[9,13]],"41292":[[5,5],[4,4],[3,3],[2,2],[1,1]],"86562":[[13,11],[13,12],[13,13],[13,14],[13,15]],"52175":[[0,0],[1,0],[2,0],[3,0],[4,0]],"12373":[[15,6],[14,7],[13,8],[12,9],[11,10]],"42038":[[5,15],[5,14],[5,13],[5,12],[5,11]],"88076":[[9,12],[8,11],[7,10],[6,9],[5,8]],"96781":[[15,8],[15,9],[15,10],[15,11],[15,12]],"82602":[[2,7],[3,7],[4,7],[5,7],[6,7]]},"theme":"5\u20136 Digit Numbers"},"hard":{"grid":[["8","8","8","3","4","7","1","2","7","5","6","3","9","4","9","9","7","9"],["0","6","1","7","2","8","7","2","8","2","2","4","3","0","2","8","4","2"],["5","0","6","3","2","3","5","5","1","7","6","0","5","8","4","6","0","5"],["6","8","2","9","7","5","6","8","2","4","9","8","2","1","4","4","0","9"],["5","1","1","7","0","4","7","5","2","2","1","3","9","5","5","0","2","1"],["3","7","7","6","8","9","2","2","4","0","3","7","5","0","9","7","0","3"],["1","0","0","2","4","1","1","9","0","2","4","8","8","5","1","9","5","3"],["9","6","8","0","8","0","1","8","6","2","2","7","4","7","9","8","1","5"],["8","3","7","4","0","7","6","8","6","4","7","3","2","6","8","2","6","8"],["9","3","9","3","8","1","6","1","2","0","2","4","0","3","7","8","0","4"],["6","3","3","4","7","8","9","5","8","9","1","6","7","2","6","8","9","5"],["2","1","1","8","4","5","2","7","8","7","4","3","7","1","0","6","7","5"],["9","4","5","4","1","3","3","7","6","7","0","4","8","2","2","7","3","5"],["8","0","6","3","9","9","8","0","3","7","7","1","0","5","9","5","9","3"],["1","0","6","7","1","6","9","4","8","3","1","1","0","5","7","2","0","5"],["3","7","4","0","7","2","2","2","8","3","9","6","6","9","5","0","7","9"],["9","1","5","7","2","3","9","7","2","5","1","2","7","1","2","0","7","5"],["4","3","7","6","8","8","2","1","7","8","6","0","5","4","2","5","1","5"]],"items":["807126","267937","336071","484340","718539","496176","429642","517605","548533","970596","336632","811829","9887871","1577042","4858204","7710595","8821786","5422302","2498214","2174720"],"placed":{"9887871":[[10,16],[9,15],[8,14],[7,13],[6,12],[5,11],[4,10]],"1577042":[[9,7],[10,7],[11,7],[12,7],[13,7],[14,7],[15,7]],"4858204":[[0,4],[1,5],[2,6],[3,7],[4,8],[5,9],[6,10]],"7710595":[[13,9],[13,10],[13,11],[13,12],[13,13],[13,14],[13,15]],"8821786":[[17,4],[17,5],[17,6],[17,7],[17,8],[17,9],[17,10]],"5422302":[[4,7],[5,8],[6,9],[7,10],[8,11],[9,12],[10,13]],"2498214":[[3,8],[3,9],[3,10],[3,11],[3,12],[3,13],[3,14]],"2174720":[[12,14],[11,13],[10,12],[9,11],[8,10],[7,9],[6,8]],"807126":[[7,2],[6,2],[5,2],[4,2],[3,2],[2,2]],"267937":[[6,3],[5,3],[4,3],[3,3],[2,3],[1,3]],"336071":[[9,1],[8,1],[7,1],[6,1],[5,1],[4,1]],"484340":[[12,3],[11,3],[10,3],[9,3],[8,3],[7,3]],"718539":[[8,5],[9,5],[10,5],[11,5],[12,5],[13,5]],"496176":[[14,7],[14,6],[14,5],[14,4],[14,3],[14,2]],"429642":[[4,5],[5,6],[6,7],[7,8],[8,9],[9,10]],"517605":[[2,7],[2,8],[2,9],[2,10],[2,11],[2,12]],"548533":[[10,17],[9,17],[8,17],[7,17],[6,17],[5,17]],"970596":[[15,17],[15,16],[15,15],[15,14],[15,13],[15,12]],"336632":[[13,17],[12,16],[11,15],[10,14],[9,13],[8,12]],"811829":[[5,4],[6,5],[7,6],[8,7],[9,8],[10,9]]},"theme":"6\u20137 Digit Numbers"},"expert":{"grid":[["7","4","0","2","6","8","5","7","1","1","3","8","4","1","4","6","6","8","7","2"],["3","2","6","8","8","3","5","2","7","5","2","9","4","8","0","8","8","9","6","3"],["3","8","5","8","5","0","9","9","3","3","8","3","1","9","3","6","8","7","2","5"],["8","2","8","0","1","8","9","9","9","7","8","3","2","8","1","9","4","7","3","2"],["0","8","0","8","3","2","9","4","5","0","3","1","7","8","4","8","6","3","5","7"],["0","2","0","3","4","3","4","0","9","0","5","4","5","1","1","3","8","8","9","7"],["6","3","6","3","1","5","5","9","7","4","2","0","4","7","1","6","4","2","0","9"],["3","7","9","4","9","4","6","7","1","0","3","5","4","2","2","3","5","1","9","2"],["3","7","4","7","4","6","7","3","6","4","9","1","5","5","1","0","3","6","4","3"],["7","8","0","9","5","0","2","7","4","1","6","3","4","6","6","6","7","4","4","6"],["1","0","3","9","1","5","0","1","1","1","2","7","6","5","8","2","0","9","4","1"],["3","2","5","1","1","9","3","8","9","1","7","0","4","9","3","7","3","8","9","1"],["7","9","3","3","8","0","4","1","7","9","4","7","2","3","6","6","3","0","2","8"],["8","7","4","2","5","3","9","2","0","0","8","6","3","5","3","5","8","0","2","3"],["4","5","0","9","4","5","0","5","4","7","8","0","6","0","1","9","0","0","4","1"],["1","9","3","3","7","8","9","5","1","9","1","0","5","5","7","1","5","8","1","1"],["2","7","7","1","1","6","0","1","2","9","3","8","0","1","7","5","6","1","8","0"],["6","5","4","0","4","7","3","0","4","9","9","1","5","8","1","4","6","5","3","6"],["9","1","9","2","1","1","8","8","0","5","4","3","9","8","8","5","8","1","7","7"],["7","9","0","2","8","4","7","8","9","0","2","0","2","9","7","2","2","9","6","5"]],"items":["1725659","7233301","8861850","5199403","2352779","9020297","5388623","3718125","3611831","1800089","1523145","9743380","45811549","25568730","29450317","71378412","21407914","46657489","35909444","11880543"],"placed":{"45811549":[[14,4],[13,4],[12,4],[11,4],[10,4],[9,4],[8,4],[7,4]],"25568730":[[6,10],[7,11],[8,12],[9,13],[10,14],[11,15],[12,16],[13,17]],"29450317":[[4,5],[4,6],[4,7],[4,8],[4,9],[4,10],[4,11],[4,12]],"71378412":[[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],[15,0],[16,0]],"21407914":[[16,8],[15,8],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8]],"46657489":[[12,10],[13,11],[14,12],[15,13],[16,14],[17,15],[18,16],[19,17]],"35909444":[[3,18],[4,18],[5,18],[6,18],[7,18],[8,18],[9,18],[10,18]],"11880543":[[18,4],[18,5],[18,6],[18,7],[18,8],[18,9],[18,10],[18,11]],"1725659":[[5,13],[6,13],[7,13],[8,13],[9,13],[10,13],[11,13]],"7233301":[[9,16],[10,15],[11,14],[12,13],[13,12],[14,11],[15,10]],"8861850":[[0,17],[1,16],[2,15],[3,14],[4,13],[5,12],[6,11]],"5199403":[[17,12],[17,11],[17,10],[17,9],[17,8],[17,7],[17,6]],"2352779":[[0,19],[1,19],[2,19],[3,19],[4,19],[5,19],[6,19]],"9020297":[[19,8],[19,9],[19,10],[19,11],[19,12],[19,13],[19,14]],"5388623":[[1,6],[1,5],[1,4],[1,3],[1,2],[1,1],[1,0]],"3718125":[[8,7],[9,7],[10,7],[11,7],[12,7],[13,7],[14,7]],"3611831":[[8,19],[9,19],[10,19],[11,19],[12,19],[13,19],[14,19]],"1800089":[[16,17],[15,17],[14,17],[13,17],[12,17],[11,17],[10,17]],"1523145":[[11,4],[10,5],[9,6],[8,7],[7,8],[6,9],[5,10]],"9743380":[[9,3],[8,3],[7,3],[6,3],[5,3],[4,3],[3,3]]},"theme":"7\u20138 Digit Numbers"}}};
+
+const CATEGORIES = [
+  { id: 'sudoku', name: 'Sudoku', icon: '🔢', desc: 'Classic 9×9 logic grids with unique solutions.' },
+  { id: 'kakuro', name: 'Kakuro', icon: '➕', desc: 'Cross-sum grids combining logic and arithmetic.' },
+  { id: 'wordsearch', name: 'Word Search', icon: '🔤', desc: 'Themed grids hidden horizontally, vertically & diagonally.' },
+  { id: 'crossmath', name: 'Cross Math', icon: '🧮', desc: 'Interlocking equations using digits 1–9 once each.' },
+  { id: 'numbersearch', name: 'Number Search', icon: '🎯', desc: 'Multi-digit visual scanning challenges.' },
+];
+const LEVELS = ['easy', 'medium', 'hard', 'expert'];
+const LEVEL_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
+
+const STORE_KEY = 'tk_pure_logic_words_v1';
+let store = { completed: {}, saved: {}, sound: true };
+try {
+  const raw = localStorage.getItem(STORE_KEY);
+  if (raw) store = Object.assign(store, JSON.parse(raw));
+} catch (e) {}
+function saveStore() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+// Web Audio synth (no external audio files)
+let audioCtx = null;
+function beep(freq = 520, dur = 0.08, type = 'sine', vol = 0.08) {
+  if (!store.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.value = vol;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+function playWinSound() {
+  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.09), i * 110));
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// App State
+let view = 'home'; // home | levels | play
+let activeCat = null;
+let activeLevel = null;
+let timerSec = 0;
+let timerInt = null;
+let selectedCell = null;
+let notesMode = false;
+let gameState = null; // category-specific live state
+let wsStart = null;
+let hintCells = new Set();
+
+function puzzleKey(cat, lvl) { return `${cat}_${lvl}`; }
+function fmtTime(s) {
+  const m = Math.floor(s / 60).toString().padStart(2, '0');
+  const r = (s % 60).toString().padStart(2, '0');
+  return `${m}:${r}`;
+}
+function startTimer() {
+  clearInterval(timerInt);
+  document.getElementById('timerPill').style.display = 'inline-block';
+  document.getElementById('timerPill').textContent = fmtTime(timerSec);
+  timerInt = setInterval(() => {
+    timerSec++;
+    document.getElementById('timerPill').textContent = fmtTime(timerSec);
+    if (gameState) {
+      gameState.time = timerSec;
+      store.saved[puzzleKey(activeCat, activeLevel)] = gameState;
+      saveStore();
+    }
+  }, 1000);
+}
+function stopTimer() {
+  clearInterval(timerInt);
+  timerInt = null;
+  document.getElementById('timerPill').style.display = 'none';
+}
+
+function updateTopBar() {
+  document.getElementById('btnSound').textContent = store.sound ? '🔊' : '🔇';
+  document.getElementById('btnMenu').style.display = view === 'home' ? 'none' : 'inline-flex';
+}
+
+document.getElementById('btnSound').addEventListener('click', () => {
+  store.sound = !store.sound;
+  saveStore();
+  updateTopBar();
+  if (store.sound) beep(640, 0.07);
+});
+document.getElementById('btnHomeLogo').addEventListener('click', goHome);
+document.getElementById('btnMenu').addEventListener('click', () => {
+  if (view === 'play') openCategory(activeCat);
+  else goHome();
+});
+document.getElementById('btnWinMenu').addEventListener('click', () => {
+  document.getElementById('winModal').classList.remove('open');
+  openCategory(activeCat);
+});
+document.getElementById('btnNextLvl').addEventListener('click', () => {
+  document.getElementById('winModal').classList.remove('open');
+  const idx = LEVELS.indexOf(activeLevel);
+  if (idx < LEVELS.length - 1) startPuzzle(activeCat, LEVELS[idx + 1]);
+  else goHome();
+});
+
+function goHome() {
+  stopTimer();
+  view = 'home';
+  activeCat = null; activeLevel = null;
+  selectedCell = null; wsStart = null; hintCells.clear();
+  updateTopBar();
+  renderHome();
+}
+
+function openCategory(cat) {
+  stopTimer();
+  view = 'levels';
+  activeCat = cat; activeLevel = null;
+  selectedCell = null; wsStart = null; hintCells.clear();
+  updateTopBar();
+  renderLevels();
+}
+
+function renderHome() {
+  const main = document.getElementById('appMain');
+  const doneCount = Object.keys(store.completed).length;
+  const pct = Math.round((doneCount / 20) * 100);
+
+  let cards = CATEGORIES.map(c => {
+    const cDone = LEVELS.filter(l => store.completed[puzzleKey(c.id, l)]).length;
+    const dots = LEVELS.map(l => {
+      const d = store.completed[puzzleKey(c.id, l)];
+      return `<span class="diff-dot ${d ? 'done' : ''}">${LEVEL_LABELS[l][0]}${d ? '✓' : ''}</span>`;
+    }).join('');
+    return `
+      <button class="cat-card" data-cat="${c.id}">
+        <div class="cat-top">
+          <div class="cat-icon">${c.icon}</div>
+          <span class="cat-badge">${cDone}/4 Done</span>
+        </div>
+        <h3>${c.name}</h3>
+        <p>${c.desc}</p>
+        <div class="diff-dots">${dots}</div>
+      </button>`;
+  }).join('');
+
+  main.innerHTML = `
+    <section class="hero">
+      <div class="hero-pill">20 Interactive Puzzles • No Ads • Offline</div>
+      <h2>Choose Your Challenge</h2>
+      <p>Play all 5 classic puzzle formats from the <b>Pure Logic &amp; Words</b> book across 4 progressive difficulty levels. Your progress saves automatically on this device.</p>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+      <div class="progress-label">${doneCount} of 20 Puzzles Completed (${pct}%)</div>
+    </section>
+    <section class="cat-grid">${cards}</section>`;
+
+  main.querySelectorAll('.cat-card').forEach(btn => {
+    btn.addEventListener('click', () => { beep(500, 0.06); openCategory(btn.dataset.cat); });
+  });
+}
+
+function renderLevels() {
+  const main = document.getElementById('appMain');
+  const cat = CATEGORIES.find(c => c.id === activeCat);
+  const cards = LEVELS.map(lvl => {
+    const k = puzzleKey(activeCat, lvl);
+    const done = store.completed[k];
+    const saved = store.saved[k];
+    let meta = 'Ready to play';
+    if (activeCat === 'wordsearch' || activeCat === 'numbersearch') {
+      const d = PUZZLES[activeCat][lvl];
+      meta = `${d.grid.length}×${d.grid.length} • ${d.items.length} items`;
+    } else if (activeCat === 'kakuro') {
+      const d = PUZZLES.kakuro[lvl];
+      meta = `${d.layout.length}×${d.layout[0].length} Grid`;
+    } else if (activeCat === 'crossmath') {
+      meta = '3×3 Equations (1–9)';
+    } else if (activeCat === 'sudoku') {
+      meta = 'Classic 9×9 Grid';
+    }
+    const statusText = done ? `Solved • ${fmtTime(done.time)}` : (saved ? `In progress • ${fmtTime(saved.time || 0)}` : 'Start');
+    return `
+      <button class="level-card" data-lvl="${lvl}">
+        <div class="lvl-name">${LEVEL_LABELS[lvl]}</div>
+        <div class="lvl-meta">${meta}</div>
+        <div class="lvl-status ${done ? 'done' : ''}">${statusText}</div>
+      </button>`;
+  }).join('');
+
+  main.innerHTML = `
+    <div class="level-header">
+      <h2>${cat.icon} ${cat.name}</h2>
+      <button class="icon-btn" id="btnBackHome">← All Categories</button>
+    </div>
+    <section class="level-grid">${cards}</section>`;
+
+  document.getElementById('btnBackHome').addEventListener('click', goHome);
+  main.querySelectorAll('.level-card').forEach(btn => {
+    btn.addEventListener('click', () => { beep(560, 0.06); startPuzzle(activeCat, btn.dataset.lvl); });
+  });
+}
+
+function initGameState(cat, lvl) {
+  const k = puzzleKey(cat, lvl);
+  if (store.saved[k]) return JSON.parse(JSON.stringify(store.saved[k]));
+  if (cat === 'sudoku') {
+    const p = PUZZLES.sudoku[lvl].puzzle;
+    return { board: p.map(r => r.slice()), notes: Array.from({length:9}, () => Array.from({length:9}, () => [])), time: 0, errors: [] };
+  }
+  if (cat === 'kakuro') {
+    return { vals: {}, time: 0, errors: [] };
+  }
+  if (cat === 'crossmath') {
+    return { vals: Array(9).fill(0), time: 0, errors: [] };
+  }
+  if (cat === 'wordsearch' || cat === 'numbersearch') {
+    return { found: [], time: 0 };
+  }
+}
+
+function startPuzzle(cat, lvl) {
+  view = 'play';
+  activeCat = cat;
+  activeLevel = lvl;
+  selectedCell = null;
+  wsStart = null;
+  notesMode = false;
+  hintCells.clear();
+  gameState = initGameState(cat, lvl);
+  timerSec = gameState.time || 0;
+  updateTopBar();
+  startTimer();
+  renderPlay();
+}
+
+function markWon() {
+  const k = puzzleKey(activeCat, activeLevel);
+  store.completed[k] = { time: timerSec, doneAt: Date.now() };
+  saveStore();
+  stopTimer();
+  playWinSound();
+  const catName = CATEGORIES.find(c => c.id === activeCat).name;
+  document.getElementById('winText').textContent = `You solved ${catName} (${LEVEL_LABELS[activeLevel]}) in ${fmtTime(timerSec)}.`;
+  const idx = LEVELS.indexOf(activeLevel);
+  document.getElementById('btnNextLvl').textContent = idx < LEVELS.length - 1 ? `Next: ${LEVEL_LABELS[LEVELS[idx+1]]}` : 'Back to Menu';
+  document.getElementById('winModal').classList.add('open');
+}
+
+function saveProgress() {
+  store.saved[puzzleKey(activeCat, activeLevel)] = gameState;
+  saveStore();
+}
+
+function resetCurrentPuzzle() {
+  delete store.saved[puzzleKey(activeCat, activeLevel)];
+  saveStore();
+  hintCells.clear();
+  selectedCell = null;
+  wsStart = null;
+  gameState = initGameState(activeCat, activeLevel);
+  timerSec = 0;
+  startTimer();
+  renderPlay();
+  showToast('Puzzle reset');
+}
+
+function renderPlay() {
+  if (activeCat === 'sudoku') renderSudoku();
+  else if (activeCat === 'kakuro') renderKakuro();
+  else if (activeCat === 'crossmath') renderCrossMath();
+  else renderSearch();
+}
+
+// ==========================================
+// SUDOKU
+// ==========================================
+function renderSudoku() {
+  const main = document.getElementById('appMain');
+  const data = PUZZLES.sudoku[activeLevel];
+  const errSet = new Set(gameState.errors || []);
+  const cells = [];
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const isGiven = data.puzzle[r][c] !== 0;
+      const val = gameState.board[r][c];
+      const isSel = selectedCell && selectedCell[0] === r && selectedCell[1] === c;
+      const isPeer = selectedCell && !isSel && (
+        selectedCell[0] === r || selectedCell[1] === c ||
+        (Math.floor(selectedCell[0]/3) === Math.floor(r/3) && Math.floor(selectedCell[1]/3) === Math.floor(c/3))
+      );
+      const cls = ['s-cell'];
+      if (c === 2 || c === 5) cls.push('b-right');
+      if (r === 2 || r === 5) cls.push('b-bottom');
+      if (isGiven) cls.push('given');
+      else if (val !== 0) cls.push('user');
+      if (isPeer) cls.push('peer');
+      if (isSel) cls.push('selected');
+      if (errSet.has(`${r},${c}`)) cls.push('error');
+
+      let inner = val !== 0 ? val : '';
+      if (val === 0 && gameState.notes[r][c].length) {
+        const spans = [1,2,3,4,5,6,7,8,9].map(n => `<span>${gameState.notes[r][c].includes(n) ? n : ''}</span>`).join('');
+        inner = `<div class="notes-grid">${spans}</div>`;
+      }
+      cells.push(`<div class="${cls.join(' ')}" data-r="${r}" data-c="${c}">${inner}</div>`);
+    }
+  }
+  const pad = [1,2,3,4,5,6,7,8,9].map(n => `<button class="num-btn" data-n="${n}">${n}</button>`).join('') +
+              `<button class="num-btn erase" data-n="0">Erase</button>`;
+
+  main.innerHTML = `
+    <div class="play-wrap">
+      <div class="play-title">
+        <h2>Sudoku — ${LEVEL_LABELS[activeLevel]}</h2>
+        <p>Fill every row, column, and 3×3 box with digits 1–9.</p>
+      </div>
+      <div class="toolbar">
+        <button class="tool-btn ${notesMode ? 'active' : ''}" id="btnNotes">✏️ Notes</button>
+        <button class="tool-btn" id="btnCheck">✓ Check</button>
+        <button class="tool-btn" id="btnHint">💡 Hint</button>
+        <button class="tool-btn" id="btnReset">↺ Reset</button>
+      </div>
+      <div class="board-frame"><div class="sudoku-grid" id="sGrid">${cells.join('')}</div></div>
+      <div class="numpad" id="numpad">${pad}</div>
+    </div>`;
+
+  main.querySelectorAll('.s-cell').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedCell = [+el.dataset.r, +el.dataset.c];
+      beep(420, 0.03);
+      renderSudoku();
+    });
+  });
+  main.querySelectorAll('.num-btn').forEach(btn => {
+    btn.addEventListener('click', () => applySudokuDigit(+btn.dataset.n));
+  });
+  document.getElementById('btnNotes').addEventListener('click', () => {
+    notesMode = !notesMode; beep(520, 0.05); renderSudoku();
+  });
+  document.getElementById('btnCheck').addEventListener('click', () => {
+    gameState.errors = [];
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      if (gameState.board[r][c] !== 0 && gameState.board[r][c] !== data.sol[r][c]) {
+        gameState.errors.push(`${r},${c}`);
+      }
+    }
+    saveProgress(); renderSudoku();
+    showToast(gameState.errors.length ? `${gameState.errors.length} error(s) highlighted` : 'Everything looks right!');
+    beep(gameState.errors.length ? 220 : 700, 0.1);
+  });
+  document.getElementById('btnHint').addEventListener('click', () => {
+    const empties = [];
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      if (gameState.board[r][c] !== data.sol[r][c]) empties.push([r, c]);
+    }
+    if (!empties.length) return;
+    const [r, c] = selectedCell && gameState.board[selectedCell[0]][selectedCell[1]] !== data.sol[selectedCell[0]][selectedCell[1]]
+      ? selectedCell : empties[Math.floor(Math.random() * empties.length)];
+    gameState.board[r][c] = data.sol[r][c];
+    gameState.notes[r][c] = [];
+    gameState.errors = gameState.errors.filter(k => k !== `${r},${c}`);
+    selectedCell = [r, c];
+    beep(740, 0.08);
+    saveProgress(); renderSudoku(); checkSudokuWin();
+  });
+  document.getElementById('btnReset').addEventListener('click', resetCurrentPuzzle);
+}
+
+function applySudokuDigit(n) {
+  if (!selectedCell) { showToast('Tap a cell first'); return; }
+  const [r, c] = selectedCell;
+  const data = PUZZLES.sudoku[activeLevel];
+  if (data.puzzle[r][c] !== 0) return;
+  if (notesMode && n !== 0) {
+    const arr = gameState.notes[r][c];
+    const i = arr.indexOf(n);
+    if (i >= 0) arr.splice(i, 1); else arr.push(n);
+    beep(480, 0.03);
+  } else {
+    gameState.board[r][c] = n;
+    gameState.notes[r][c] = [];
+    gameState.errors = (gameState.errors || []).filter(k => k !== `${r},${c}`);
+    beep(n === 0 ? 300 : 540, 0.04);
+  }
+  saveProgress();
+  renderSudoku();
+  if (n !== 0 && !notesMode) checkSudokuWin();
+}
+function checkSudokuWin() {
+  const sol = PUZZLES.sudoku[activeLevel].sol;
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    if (gameState.board[r][c] !== sol[r][c]) return;
+  }
+  markWon();
+}
+
+// ==========================================
+// KAKURO
+// ==========================================
+function renderKakuro() {
+  const main = document.getElementById('appMain');
+  const data = PUZZLES.kakuro[activeLevel];
+  const R = data.layout.length, C = data.layout[0].length;
+  const errSet = new Set(gameState.errors || []);
+  const cells = [];
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      const k = `${r},${c}`;
+      if (data.layout[r][c] === '#') {
+        const clue = data.clues[k];
+        if (clue) {
+          const av = clue[0] != null ? `<span class="k-across">${clue[0]}</span>` : '';
+          const dv = clue[1] != null ? `<span class="k-down">${clue[1]}</span>` : '';
+          cells.push(`<div class="k-cell k-clue">${av}${dv}</div>`);
+        } else {
+          cells.push(`<div class="k-cell k-black"></div>`);
+        }
+      } else {
+        const isSel = selectedCell && selectedCell[0] === r && selectedCell[1] === c;
+        const val = gameState.vals[k] || '';
+        cells.push(`<div class="k-cell k-white ${isSel ? 'selected' : ''} ${errSet.has(k) ? 'error' : ''}" data-r="${r}" data-c="${c}">${val}</div>`);
+      }
+    }
+  }
+  const pad = [1,2,3,4,5,6,7,8,9].map(n => `<button class="num-btn" data-n="${n}">${n}</button>`).join('') +
+              `<button class="num-btn erase" data-n="0">Erase</button>`;
+
+  main.innerHTML = `
+    <div class="play-wrap">
+      <div class="play-title">
+        <h2>Kakuro — ${LEVEL_LABELS[activeLevel]}</h2>
+        <p>Fill white cells (1–9) so each run sums to its clue without repeating digits.</p>
+      </div>
+      <div class="toolbar">
+        <button class="tool-btn" id="btnCheck">✓ Check</button>
+        <button class="tool-btn" id="btnHint">💡 Hint</button>
+        <button class="tool-btn" id="btnReset">↺ Reset</button>
+      </div>
+      <div class="board-frame"><div class="kakuro-grid" style="grid-template-columns:repeat(${C},1fr);">${cells.join('')}</div></div>
+      <div class="numpad">${pad}</div>
+    </div>`;
+
+  main.querySelectorAll('.k-white').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedCell = [+el.dataset.r, +el.dataset.c];
+      beep(420, 0.03);
+      renderKakuro();
+    });
+  });
+  main.querySelectorAll('.num-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyKakuroDigit(+btn.dataset.n));
+  });
+  document.getElementById('btnCheck').addEventListener('click', () => {
+    gameState.errors = [];
+    for (const [k, v] of Object.entries(gameState.vals)) {
+      if (v && v !== data.sol[k]) gameState.errors.push(k);
+    }
+    saveProgress(); renderKakuro();
+    showToast(gameState.errors.length ? `${gameState.errors.length} error(s) highlighted` : 'Everything looks right!');
+    beep(gameState.errors.length ? 220 : 700, 0.1);
+  });
+  document.getElementById('btnHint').addEventListener('click', () => {
+    const keys = Object.keys(data.sol).filter(k => gameState.vals[k] !== data.sol[k]);
+    if (!keys.length) return;
+    const pick = keys[Math.floor(Math.random() * keys.length)];
+    gameState.vals[pick] = data.sol[pick];
+    gameState.errors = (gameState.errors || []).filter(k => k !== pick);
+    const [r, c] = pick.split(',').map(Number);
+    selectedCell = [r, c];
+    beep(740, 0.08);
+    saveProgress(); renderKakuro(); checkKakuroWin();
+  });
+  document.getElementById('btnReset').addEventListener('click', resetCurrentPuzzle);
+}
+
+function applyKakuroDigit(n) {
+  if (!selectedCell) { showToast('Tap a white cell first'); return; }
+  const k = `${selectedCell[0]},${selectedCell[1]}`;
+  if (n === 0) delete gameState.vals[k]; else gameState.vals[k] = n;
+  gameState.errors = (gameState.errors || []).filter(x => x !== k);
+  beep(n === 0 ? 300 : 540, 0.04);
+  saveProgress(); renderKakuro();
+  if (n !== 0) checkKakuroWin();
+}
+function checkKakuroWin() {
+  const sol = PUZZLES.kakuro[activeLevel].sol;
+  for (const [k, v] of Object.entries(sol)) {
+    if (gameState.vals[k] !== v) return;
+  }
+  markWon();
+}
+
+// ==========================================
+// CROSS MATH
+// ==========================================
+function renderCrossMath() {
+  const main = document.getElementById('appMain');
+  const d = PUZZLES.crossmath[activeLevel];
+  const errSet = new Set(gameState.errors || []);
+  const gridItems = [];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const idx = r * 3 + c;
+      const val = gameState.vals[idx] || '';
+      const isSel = selectedCell === idx;
+      gridItems.push(`<div class="cm-box ${isSel ? 'selected' : ''} ${errSet.has(idx) ? 'error' : ''}" data-idx="${idx}">${val}</div>`);
+      if (c < 2) gridItems.push(`<div class="cm-op">${d.rowOps[r][c]}</div>`);
+    }
+    gridItems.push(`<div class="cm-op">=</div>`);
+    gridItems.push(`<div class="cm-target">${d.rowTargets[r]}</div>`);
+    if (r < 2) {
+      for (let c = 0; c < 3; c++) {
+        gridItems.push(`<div class="cm-op">${d.colOps[c][r]}</div>`);
+        if (c < 2) gridItems.push(`<div></div>`);
+      }
+      gridItems.push(`<div></div><div></div>`);
+    }
+  }
+  for (let c = 0; c < 3; c++) {
+    gridItems.push(`<div class="cm-op">=</div>`);
+    if (c < 2) gridItems.push(`<div></div>`);
+  }
+  gridItems.push(`<div></div><div></div>`);
+  for (let c = 0; c < 3; c++) {
+    gridItems.push(`<div class="cm-target">${d.colTargets[c]}</div>`);
+    if (c < 2) gridItems.push(`<div></div>`);
+  }
+  gridItems.push(`<div></div><div></div>`);
+
+  const used = new Set(gameState.vals.filter(Boolean));
+  const pad = [1,2,3,4,5,6,7,8,9].map(n => `<button class="num-btn ${used.has(n) ? 'used' : ''}" data-n="${n}">${n}</button>`).join('') +
+              `<button class="num-btn erase" data-n="0">Erase</button>`;
+
+  main.innerHTML = `
+    <div class="play-wrap">
+      <div class="play-title">
+        <h2>Cross Math — ${LEVEL_LABELS[activeLevel]}</h2>
+        <p>Use digits 1–9 once each. Calculate left-to-right and top-to-bottom.</p>
+      </div>
+      <div class="toolbar">
+        <button class="tool-btn" id="btnCheck">✓ Check</button>
+        <button class="tool-btn" id="btnHint">💡 Hint</button>
+        <button class="tool-btn" id="btnReset">↺ Reset</button>
+      </div>
+      <div class="board-frame"><div class="cm-grid">${gridItems.join('')}</div></div>
+      <div class="numpad">${pad}</div>
+    </div>`;
+
+  main.querySelectorAll('.cm-box').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedCell = +el.dataset.idx;
+      beep(420, 0.03); renderCrossMath();
+    });
+  });
+  main.querySelectorAll('.num-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyCrossMathDigit(+btn.dataset.n));
+  });
+  document.getElementById('btnCheck').addEventListener('click', () => {
+    gameState.errors = [];
+    for (let i = 0; i < 9; i++) {
+      if (gameState.vals[i] && gameState.vals[i] !== d.sol[i]) gameState.errors.push(i);
+    }
+    saveProgress(); renderCrossMath();
+    showToast(gameState.errors.length ? `${gameState.errors.length} error(s) highlighted` : 'Everything looks right!');
+    beep(gameState.errors.length ? 220 : 700, 0.1);
+  });
+  document.getElementById('btnHint').addEventListener('click', () => {
+    const empties = [];
+    for (let i = 0; i < 9; i++) if (gameState.vals[i] !== d.sol[i]) empties.push(i);
+    if (!empties.length) return;
+    const idx = empties[Math.floor(Math.random() * empties.length)];
+    // remove duplicate if placed elsewhere
+    const val = d.sol[idx];
+    for (let j = 0; j < 9; j++) if (gameState.vals[j] === val) gameState.vals[j] = 0;
+    gameState.vals[idx] = val;
+    gameState.errors = (gameState.errors || []).filter(x => x !== idx);
+    selectedCell = idx;
+    beep(740, 0.08);
+    saveProgress(); renderCrossMath(); checkCrossMathWin();
+  });
+  document.getElementById('btnReset').addEventListener('click', resetCurrentPuzzle);
+}
+
+function applyCrossMathDigit(n) {
+  if (selectedCell === null) { showToast('Tap an empty box first'); return; }
+  if (n !== 0) {
+    for (let i = 0; i < 9; i++) if (gameState.vals[i] === n) gameState.vals[i] = 0;
+  }
+  gameState.vals[selectedCell] = n;
+  gameState.errors = (gameState.errors || []).filter(x => x !== selectedCell);
+  beep(n === 0 ? 300 : 540, 0.04);
+  saveProgress(); renderCrossMath();
+  if (n !== 0) checkCrossMathWin();
+}
+function checkCrossMathWin() {
+  const sol = PUZZLES.crossmath[activeLevel].sol;
+  for (let i = 0; i < 9; i++) if (gameState.vals[i] !== sol[i]) return;
+  markWon();
+}
+
+// ==========================================
+// WORD SEARCH & NUMBER SEARCH
+// ==========================================
+function renderSearch() {
+  const main = document.getElementById('appMain');
+  const d = PUZZLES[activeCat][activeLevel];
+  const N = d.grid.length;
+  const foundCoords = new Set();
+  (gameState.found || []).forEach(word => {
+    (d.placed[word] || []).forEach(([r, c]) => foundCoords.add(`${r},${c}`));
+  });
+  const fs = N <= 12 ? 'clamp(14px, 3.8vw, 22px)' : (N <= 16 ? 'clamp(11px, 2.7vw, 17px)' : 'clamp(9px, 2.1vw, 14px)');
+  const cells = [];
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const k = `${r},${c}`;
+      const isSel = wsStart && wsStart[0] === r && wsStart[1] === c;
+      const cls = ['ws-cell'];
+      if (foundCoords.has(k)) cls.push('found');
+      if (hintCells.has(k)) cls.push('hint');
+      if (isSel) cls.push('selecting');
+      cells.push(`<div class="${cls.join(' ')}" data-r="${r}" data-c="${c}" style="font-size:${fs};">${d.grid[r][c]}</div>`);
+    }
+  }
+  const chips = d.items.slice().sort().map(w => {
+    const isF = (gameState.found || []).includes(w);
+    return `<span class="w-chip ${isF ? 'found' : ''}">${w}</span>`;
+  }).join('');
+
+  const catName = activeCat === 'wordsearch' ? 'Word Search' : 'Number Search';
+  main.innerHTML = `
+    <div class="play-wrap">
+      <div class="play-title">
+        <h2>${catName} — ${LEVEL_LABELS[activeLevel]}</h2>
+        <p>${d.theme} • Tap the <b>first</b> and <b>last</b> ${activeCat === 'wordsearch' ? 'letter' : 'digit'} of each item.</p>
+      </div>
+      <div class="toolbar">
+        <button class="tool-btn" id="btnHint">💡 Hint</button>
+        <button class="tool-btn" id="btnReset">↺ Reset</button>
+        <span class="tool-btn" style="cursor:default;color:var(--gold);">${gameState.found.length}/${d.items.length} Found</span>
+      </div>
+      <div class="board-frame"><div class="ws-grid" style="grid-template-columns:repeat(${N},1fr);">${cells.join('')}</div></div>
+      <div class="word-bank">${chips}</div>
+    </div>`;
+
+  main.querySelectorAll('.ws-cell').forEach(el => {
+    el.addEventListener('click', () => handleSearchTap(+el.dataset.r, +el.dataset.c));
+  });
+  document.getElementById('btnHint').addEventListener('click', () => {
+    const left = d.items.filter(w => !gameState.found.includes(w));
+    if (!left.length) return;
+    const pick = left[Math.floor(Math.random() * left.length)];
+    const [r0, c0] = d.placed[pick][0];
+    hintCells.add(`${r0},${c0}`);
+    beep(740, 0.08);
+    renderSearch();
+    showToast(`Look for "${pick}" starting at row ${r0+1}, col ${c0+1}`);
+  });
+  document.getElementById('btnReset').addEventListener('click', resetCurrentPuzzle);
+}
+
+function handleSearchTap(r, c) {
+  const d = PUZZLES[activeCat][activeLevel];
+  if (!wsStart) {
+    wsStart = [r, c];
+    beep(420, 0.03);
+    renderSearch();
+    return;
+  }
+  const [r0, c0] = wsStart;
+  wsStart = null;
+  const dr = r - r0, dc = c - c0;
+  const steps = Math.max(Math.abs(dr), Math.abs(dc));
+  if (steps === 0) { renderSearch(); return; }
+  if (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)) {
+    beep(220, 0.06); renderSearch(); return;
+  }
+  const sr = dr === 0 ? 0 : dr / Math.abs(dr);
+  const sc = dc === 0 ? 0 : dc / Math.abs(dc);
+  let str = '';
+  for (let i = 0; i <= steps; i++) str += d.grid[r0 + i * sr][c0 + i * sc];
+  const rev = str.split('').reverse().join('');
+  const match = d.items.find(w => (w === str || w === rev) && !gameState.found.includes(w));
+  if (match) {
+    gameState.found.push(match);
+    hintCells.delete(`${r0},${c0}`);
+    hintCells.delete(`${r},${c}`);
+    beep(780, 0.09);
+    saveProgress();
+    renderSearch();
+    showToast(`Found: ${match}!`);
+    if (gameState.found.length === d.items.length) markWon();
+  } else {
+    beep(240, 0.07);
+    renderSearch();
+  }
+}
+
+// Physical keyboard support for Sudoku / Kakuro / Cross Math
+document.addEventListener('keydown', (e) => {
+  if (view !== 'play') return;
+  if (activeCat === 'wordsearch' || activeCat === 'numbersearch') return;
+  if (e.key >= '1' && e.key <= '9') {
+    const n = +e.key;
+    if (activeCat === 'sudoku') applySudokuDigit(n);
+    else if (activeCat === 'kakuro') applyKakuroDigit(n);
+    else if (activeCat === 'crossmath') applyCrossMathDigit(n);
+  } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+    if (activeCat === 'sudoku') applySudokuDigit(0);
+    else if (activeCat === 'kakuro') applyKakuroDigit(0);
+    else if (activeCat === 'crossmath') applyCrossMathDigit(0);
+  }
+});
+
+// Register service worker safely for GitHub Pages PWA
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// Boot
+updateTopBar();
+renderHome();
+</script>
+</body>
+</html>
